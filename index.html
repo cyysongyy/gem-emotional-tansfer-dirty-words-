@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情緒轉化站 - 詞彙解毒劑 (國小版)</title>
+    <style>
+        /* --- 樣式設定 (與前一個版本保持一致，確保穩定性) --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff; 
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #ff6347; 
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        #situation-box {
+            background-color: #fffacd; 
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px dashed #ffd700;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+        #keyword-box {
+            background-color: #5cb85c; 
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .option-button {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 2px solid #4682b4; 
+            background-color: #e6f0f8;
+            color: #333;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .option-button:hover {
+            background-color: #c0d9ec;
+            transform: translateY(-2px);
+        }
+        .correct {
+            background-color: #4CAF50; 
+            color: white;
+        }
+        .incorrect {
+            background-color: #f44336; 
+            color: white;
+        }
+        #feedback {
+            margin-top: 20px;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        #score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #4682b4;
+        }
+        #next-button {
+            padding: 10px 20px;
+            background-color: #ff6347;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            display: none; 
+        }
+    </style>
+</head>
+<body>
+
+<div id="score-display">分數: <span id="current-score">0</span></div>
+
+<div class="container">
+    <h1>詞彙解毒劑 - 情緒轉化站</h1>
+
+    <div id="game-area">
+        <div id="situation-box">
+            <p>載入中...</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">目標情緒：<span id="target-emotion" style="color: #ff6347;"></span></p>
+        </div>
+        
+        <div id="keyword-box">
+            解毒劑關鍵詞: <span id="alternative-word"></span>
+        </div>
+
+        <div id="options-container">
+            </div>
+
+        <p id="feedback"></p>
+        
+        <button id="next-button" onclick="loadQuestion()">下一題</button>
+    </div>
+</div>
+
+<script>
+    // --- 1. 遊戲數據 (10題，內容口語化) ---
+    const GAME_QUESTIONS = [
+        {
+            "id": 1,
+            "situation": "你排隊買午餐，結果剛好輪到你時，你最愛的雞腿飯賣完了！",
+            "emotion": "超生氣！",
+            "alternative_word": "臭襪子",
+            "options": [
+                {"text": "啊！這個臭襪子飯，我要去跟老師告狀！", "is_correct": true, "tip": "你成功地用替代語表達了生氣！"},
+                {"text": "我討厭這個世界，我要把便當丟掉！", "is_correct": false, "tip": "這個表達太具破壞性了喔！"},
+                {"text": "沒關係，我明天再買就好。", "is_correct": false, "tip": "你忘了使用「臭襪子」能量來表達生氣！"}
+            ]
+        },
+        {
+            "id": 2,
+            "situation": "你的好朋友不小心弄壞了你最喜歡的蠟筆。",
+            "emotion": "好難過！",
+            "alternative_word": "綠色大恐龍",
+            "options": [
+                {"text": "我再也不跟他玩了！", "is_correct": false, "tip": "絕交不是最好的方法，試試更幽默的吧！"},
+                {"text": "我的心碎得像一隻綠色大恐龍，但沒關係，我先去畫圖吧。", "is_correct": true, "tip": "完美！既表達了難過，又沒有傷害朋友！"},
+                {"text": "我偷偷把他的蠟筆也弄壞。", "is_correct": false, "tip": "以牙還牙是錯誤的行為喔！"}
+            ]
+        },
+        {
+            "id": 3,
+            "situation": "你練習很久的籃球投籃，在最關鍵的時刻竟然沒進！",
+            "emotion": "好失望！",
+            "alternative_word": "馬鈴薯泥",
+            "options": [
+                {"text": "吼！我的手感怎麼像一坨馬鈴薯泥！下次我一定會進！", "is_correct": true, "tip": "太棒了！用幽默感轉化了失望的情緒！"},
+                {"text": "我再也不打籃球了！這是個爛運動！", "is_correct": false, "tip": "別放棄！一次失誤不代表全部！"},
+                {"text": "都是隊友的錯，他們沒有給我好的傳球！", "is_correct": false, "tip": "不要責怪別人喔！要為自己負責！"}
+            ]
+        },
+        {
+            "id": 4,
+            "situation": "玩遊戲時，你的隊友一直失誤，讓你輸掉了重要的比賽。",
+            "emotion": "快抓狂了！",
+            "alternative_word": "果凍",
+            "options": [
+                {"text": "你是什麼爛隊友？我再也不跟你組隊了！", "is_correct": false, "tip": "罵人不能解決問題，會讓隊友更難過。"},
+                {"text": "我的天啊！我的隊友是融化的果凍嗎？我們下次再試試！", "is_correct": true, "tip": "幽默表達不滿，但保持禮貌！"},
+                {"text": "我沒生氣，我們繼續玩。", "is_correct": false, "tip": "生氣是正常的，但要說出來，不要假裝沒事。"}
+            ]
+        },
+        {
+            "id": 5,
+            "situation": "媽媽說這個週末不能去遊樂園，因為你考試成績不夠好。",
+            "emotion": "非常不滿！",
+            "alternative_word": "吸塵器",
+            "options": [
+                {"text": "吸塵器！我恨你！我要離家出走！", "is_correct": false, "tip": "表達不滿時，不能做危險或傷害自己的事！"},
+                {"text": "唉！我的週末樂趣像被吸塵器吸走了！下次我會努力讀書！", "is_correct": true, "tip": "表達了難過，也展現了負責的態度！"},
+                {"text": "都是老師教不好，跟我的成績沒關係。", "is_correct": false, "tip": "勇敢地檢討自己，不要責怪老師。"}
+            ]
+        },
+        {
+            "id": 6,
+            "situation": "你興高采烈地展示你的作品，結果同學卻嘲笑你的畫很醜。",
+            "emotion": "受傷又憤怒！",
+            "alternative_word": "雲霄飛車",
+            "options": [
+                {"text": "你閉嘴！你的畫才像雲霄飛車一樣難看！", "is_correct": false, "tip": "回罵會讓衝突擴大，我們不能當雲霄飛車上的壞人！"},
+                {"text": "我的心情像坐雲霄飛車一樣高高低低！但我喜歡我的畫，你可以有不同意見。", "is_correct": true, "tip": "肯定自己的感受，同時尊重別人的想法。"},
+                {"text": "我再也不畫圖了。", "is_correct": false, "tip": "不要因為別人的話，就放棄自己喜歡的事情。"}
+            ]
+        },
+        {
+            "id": 7,
+            "situation": "你在家裡看電視時，弟弟或妹妹跑來把頻道轉走了。",
+            "emotion": "煩躁！",
+            "alternative_word": "太空人",
+            "options": [
+                {"text": "你這個討厭的太空人！給我滾開！", "is_correct": false, "tip": "雖然生氣，但不能叫家人「滾開」喔！"},
+                {"text": "天啊！我的耐心都飛到太空人那裡去了！可以讓我看完這段嗎？", "is_correct": true, "tip": "用幽默的方式抱怨，並明確提出你的需求。"},
+                {"text": "我把遙控器藏起來，讓他找不到。", "is_correct": false, "tip": "偷偷摸摸的行為是不好的！"}
+            ]
+        },
+        {
+            "id": 8,
+            "situation": "你的水壺不小心被撞倒，水灑了你一整張重要的考卷。",
+            "emotion": "超級慌張！",
+            "alternative_word": "香蕉皮",
+            "options": [
+                {"text": "這是誰做的爛事！我要讓他像踩到香蕉皮一樣摔倒！", "is_correct": false, "tip": "不能詛咒別人摔倒喔！"},
+                {"text": "糟了！這考卷像滑倒的香蕉皮！我得趕快擦乾它！", "is_correct": true, "tip": "用創意表達慌張，並專注於解決問題！"},
+                {"text": "算了，反正我本來就不想寫這張考卷。", "is_correct": false, "tip": "不能逃避責任喔！"}
+            ]
+        },
+        {
+            "id": 9,
+            "situation": "老師公開稱讚別組同學做得比你的組別好。",
+            "emotion": "覺得丟臉。",
+            "alternative_word": "冰淇淋",
+            "options": [
+                {"text": "我們組最爛！我們都是融化的冰淇淋！", "is_correct": false, "tip": "不要過度批評自己和隊友，會失去信心。"},
+                {"text": "雖然我們像融化的冰淇淋一樣有點糗，但下次我們會更努力，向他們學習！", "is_correct": true, "tip": "接受批評，並展現積極學習的態度！"},
+                {"text": "老師偏心！他們根本沒做得比較好！", "is_correct": false, "tip": "不要質疑老師的判斷，這樣不禮貌。"}
+            ]
+        },
+        {
+            "id": 10,
+            "situation": "你把所有零用錢都存起來買了個玩具，結果馬上就壞掉了。",
+            "emotion": "極度沮喪！",
+            "alternative_word": "洗衣機",
+            "options": [
+                {"text": "我要把這個玩具丟進洗衣機裡報仇！", "is_correct": false, "tip": "不能破壞物品來發洩情緒！"},
+                {"text": "這太爛了！我的零用錢像被洗衣機洗光了一樣！我會去問問看能不能修理。", "is_correct": true, "tip": "表達沮喪，但尋求建設性的解決方案！"},
+                {"text": "我再也不買玩具了。", "is_correct": false, "tip": "不要因為一次失敗就放棄所有！"}
+            ]
+        }
+    ];
+
+    // --- 2. 遊戲狀態變數與 3. 遊戲邏輯函數 (沿用前一個版本的穩定程式碼) ---
+    let currentScore = 0;
+    let currentQuestionIndex = -1;
+    let questionHistory = []; 
+
+    function loadQuestion() {
+        // 重置介面
+        document.getElementById('feedback').textContent = '';
+        document.getElementById('next-button').style.display = 'none';
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        optionsContainer.style.pointerEvents = 'auto'; 
+
+        if (questionHistory.length === GAME_QUESTIONS.length) {
+            alert(`恭喜你！完成所有題目！你的最終分數是：${currentScore}`);
+            questionHistory = []; // 重置遊戲歷史
+        }
+
+        // 隨機選擇一個尚未出現的題目索引
+        let nextIndex;
+        do {
+            nextIndex = Math.floor(Math.random() * GAME_QUESTIONS.length);
+        } while (questionHistory.includes(nextIndex));
+
+        currentQuestionIndex = nextIndex;
+        questionHistory.push(currentQuestionIndex);
+        
+        const q = GAME_QUESTIONS[currentQuestionIndex];
+
+        // 更新介面
+        document.getElementById('situation-box').querySelector('p').textContent = q.situation;
+        document.getElementById('target-emotion').textContent = q.emotion;
+        document.getElementById('alternative-word').textContent = q.alternative_word;
+
+        // 渲染選項按鈕
+        q.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.className = 'option-button';
+            button.textContent = option.text;
+            button.onclick = () => checkAnswer(index);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        const q = GAME_QUESTIONS[currentQuestionIndex];
+        const selectedOption = q.options[selectedIndex];
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackElement = document.getElementById('feedback');
+        const buttons = optionsContainer.querySelectorAll('.option-button');
+
+        optionsContainer.style.pointerEvents = 'none';
+
+        if (selectedOption.is_correct) {
+            currentScore += 10;
+            feedbackElement.textContent = `🎉 答對了！ ${selectedOption.tip}`;
+            buttons[selectedIndex].classList.add('correct');
+        } else {
+            feedbackElement.textContent = `❌ 答錯了... ${selectedOption.tip}`;
+            buttons[selectedIndex].classList.add('incorrect');
+            
+            const correctIndex = q.options.findIndex(opt => opt.is_correct);
+            if (correctIndex !== -1) {
+                buttons[correctIndex].classList.add('correct');
+            }
+        }
+
+        document.getElementById('current-score').textContent = currentScore;
+        document.getElementById('next-button').style.display = 'block';
+    }
+
+    // --- 4. 遊戲啟動 ---
+    window.onload = function() {
+        loadQuestion(); 
+    };
+</script>
+
+</body>
+</html>
